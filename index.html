@@ -727,6 +727,29 @@ body.touch canvas#c, body.screen-open canvas#c { cursor: default; }
 }
 
 /* ---------------------------------------------------------------- Continental Favors, style rank, dawn (TASK-MR-POLISH-PERKS-LORE) */
+.perk-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 22px 0 10px;
+}
+.perk-header-row h2 {
+  margin: 0;
+}
+.bits-pill {
+  font: 900 11px var(--font);
+  letter-spacing: .08em;
+  color: #00F0FF;
+  background: rgba(0, 240, 255, 0.12);
+  border: 1px solid rgba(0, 240, 255, 0.45);
+  border-radius: 14px;
+  padding: 4px 10px;
+  box-shadow: 0 0 10px rgba(0, 240, 255, 0.25);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .perks {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
@@ -734,14 +757,55 @@ body.touch canvas#c, body.screen-open canvas#c { cursor: default; }
 }
 .panel button.perk {
   margin: 0;
-  min-height: 72px;
-  padding: 8px 10px;
+  min-height: 88px;
+  padding: 10px 10px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  text-align: left;
+  position: relative;
+}
+.perk-top {
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
-  text-align: left;
 }
+.perk-price {
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: .05em;
+  padding: 2px 6px;
+  border-radius: 4px;
+  display: inline-block;
+  align-self: flex-start;
+}
+.perk-price.free {
+  color: #64748B;
+  background: rgba(100, 116, 139, 0.2);
+}
+.perk-price.owned {
+  color: #34D399;
+  background: rgba(16, 185, 129, 0.2);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+}
+.perk-price.locked {
+  color: #F59E0B;
+  background: rgba(245, 158, 11, 0.15);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.2);
+}
+.panel button.perk.locked:not(.on) {
+  border-color: rgba(100, 116, 139, 0.4);
+  opacity: .88;
+}
+.panel button.perk.locked:hover {
+  border-color: var(--amber);
+  opacity: 1;
+}
+
 .panel button.perk b { font-size: 12px; letter-spacing: .1em; color: var(--ink); }
 .panel button.perk span { font: 11px/1.35 var(--font); letter-spacing: 0; color: var(--mute); }
 .panel button.perk.on {
@@ -750,6 +814,100 @@ body.touch canvas#c, body.screen-open canvas#c { cursor: default; }
   box-shadow: inset 3px 0 0 var(--amber), 0 0 14px rgba(245, 158, 11, .25);
 }
 .panel button.perk.on b { color: var(--amber); }
+
+/* ---------------------------------------------------------------- Bits Purchase Modal */
+#bits-modal {
+  width: min(440px, calc(100vw - 32px));
+  padding: 24px;
+  background: rgba(8, 12, 22, 0.98);
+  border: 2px solid #00F0FF;
+  outline: 1px solid rgba(0, 240, 255, 0.35);
+  box-shadow:
+    0 0 40px rgba(0, 0, 0, 0.9),
+    0 0 25px rgba(0, 240, 255, 0.3);
+}
+.bits-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.bits-icon {
+  font-size: 26px;
+  filter: drop-shadow(0 0 8px #00F0FF);
+}
+.bits-header h2 {
+  margin: 0;
+  font-size: 13px;
+  letter-spacing: .16em;
+  color: #00F0FF;
+  text-shadow: 0 0 10px rgba(0, 240, 255, 0.5);
+}
+.bits-item-info {
+  background: rgba(14, 20, 36, 0.7);
+  border: 1px solid rgba(100, 116, 139, 0.35);
+  border-radius: 6px;
+  padding: 14px;
+  margin-bottom: 16px;
+}
+.bits-item-info h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+  letter-spacing: .1em;
+  color: var(--amber);
+}
+.bits-item-info p {
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: #CBD5E1;
+  line-height: 1.4;
+}
+.bits-price-tag {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px dashed rgba(100, 116, 139, 0.4);
+  padding-top: 10px;
+  font-size: 11px;
+}
+.bits-price-tag b {
+  font-size: 14px;
+  color: #F59E0B;
+  text-shadow: 0 0 8px rgba(245, 158, 11, 0.5);
+}
+.bits-balance-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 20px;
+  font-size: 11px;
+  color: #94A3B8;
+}
+.bits-balance-row b {
+  color: #00F0FF;
+  font-size: 13px;
+}
+.small-btn {
+  font-size: 10px !important;
+  min-height: 28px !important;
+  padding: 2px 8px !important;
+  border-color: rgba(0, 240, 255, 0.4) !important;
+  color: #00F0FF !important;
+}
+.bits-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bits-actions button.primary {
+  margin: 0;
+  width: 100%;
+}
+.bits-actions button.ghost {
+  margin: 0;
+  width: 100%;
+}
 .perk-switch { margin-top: 16px; }
 .perk-switch summary {
   cursor: pointer;
@@ -866,6 +1024,32 @@ body.dawn #screen {
   </div>
   <p class="guide-touch guide-tip" data-line="guide.autoAim"></p>
   <form method="dialog"><button id="guide-close" class="primary" data-line="guide.close"></button></form>
+</dialog>
+
+<dialog id="bits-modal" class="panel scroll" aria-labelledby="bits-modal-title">
+  <div class="bits-modal-content">
+    <div class="bits-header">
+      <span class="bits-icon">💎</span>
+      <h2 id="bits-modal-title">ПРИВИЛЕГИЯ КОНТИНЕНТАЛЯ</h2>
+    </div>
+    <div class="bits-item-info">
+      <h3 id="bits-item-name">КЕВЛАРОВЫЙ КОСТЮМ</h3>
+      <p id="bits-item-desc">Первая смертельная пуля за этаж уходит в рикошет.</p>
+      <div class="bits-price-tag">
+        <span>СТОИМОСТЬ:</span>
+        <b id="bits-item-price">💎 15 BITS</b>
+      </div>
+    </div>
+    <div class="bits-balance-row">
+      <span>БАЛАНС REMIX BITS:</span>
+      <b id="bits-balance">💎 100 BITS</b>
+      <button id="bits-add-btn" class="ghost small-btn" title="Добавить тестовые Bits">+50 BITS</button>
+    </div>
+    <div class="bits-actions">
+      <button id="bits-buy-btn" class="primary">ОПЛАТИТЬ 15 BITS</button>
+      <form method="dialog"><button id="bits-cancel-btn" class="ghost">ОТМЕНА</button></form>
+    </div>
+  </div>
 </dialog>
 
 <!-- flow screens: menu / floor clear / victory -->
@@ -9184,6 +9368,210 @@ const T = MR.touch = {
 </script>
 <script>
 /*
+ * Shop & Remix Bits Monetization (MARKER RUN):
+ * In-game perks (Continental Favors) priced in Remix Bits.
+ * Uses window.RemixSDK.purchase() when available on Remix platform;
+ * provides local Bits wallet & unlock persistence for standalone/mobile testing.
+ */
+(function () {
+'use strict';
+const MR = globalThis.MR;
+
+const BITS_KEY = 'mr.realtime.bits.v1';
+const UNLOCKS_KEY = 'mr.realtime.unlocks.v1';
+
+const ITEMS = {
+  sommelier: {
+    slug: 'perk_sommelier',
+    perkId: 'sommelier',
+    bitsCost: 10,
+    nameKey: 'perk.sommelier.name',
+    descKey: 'perk.sommelier.desc'
+  },
+  tailor: {
+    slug: 'perk_tailor',
+    perkId: 'tailor',
+    bitsCost: 15,
+    nameKey: 'perk.tailor.name',
+    descKey: 'perk.tailor.desc'
+  },
+  babayaga: {
+    slug: 'perk_babayaga',
+    perkId: 'babayaga',
+    bitsCost: 25,
+    nameKey: 'perk.babayaga.name',
+    descKey: 'perk.babayaga.desc'
+  },
+  cartographer: {
+    slug: 'perk_cartographer',
+    perkId: 'cartographer',
+    bitsCost: 20,
+    nameKey: 'perk.cartographer.name',
+    descKey: 'perk.cartographer.desc'
+  },
+  breach: {
+    slug: 'perk_breach',
+    perkId: 'breach',
+    bitsCost: 15,
+    nameKey: 'perk.breach.name',
+    descKey: 'perk.breach.desc'
+  }
+};
+
+const S = MR.shop = {
+  ITEMS,
+
+  getBits() {
+    try {
+      const v = localStorage.getItem(BITS_KEY);
+      if (v !== null) return parseInt(v, 10) || 0;
+    } catch (_) {}
+    return 100; // Starter Bits for testing on web/mobile
+  },
+
+  setBits(n) {
+    const val = Math.max(0, n);
+    try { localStorage.setItem(BITS_KEY, String(val)); } catch (_) {}
+    MR.events.emit('shop:bits', { bits: val });
+  },
+
+  addBits(n) {
+    const next = S.getBits() + n;
+    S.setBits(next);
+    return next;
+  },
+
+  getUnlocks() {
+    try {
+      const raw = localStorage.getItem(UNLOCKS_KEY);
+      if (raw) return new Set(JSON.parse(raw));
+    } catch (_) {}
+    return new Set();
+  },
+
+  saveUnlocks(set) {
+    try { localStorage.setItem(UNLOCKS_KEY, JSON.stringify([...set])); } catch (_) {}
+  },
+
+  isUnlocked(perkId) {
+    if (perkId === 'none') return true;
+    const item = ITEMS[perkId];
+    if (!item) return true;
+
+    // Check Remix SDK host if active
+    const sdk = window.RemixSDK;
+    if (sdk) {
+      if (typeof sdk.hasItem === 'function' && sdk.hasItem(item.slug)) return true;
+      if (Array.isArray(sdk.player?.purchasedItems) && sdk.player.purchasedItems.includes(item.slug)) return true;
+    }
+
+    // Check local persistence
+    const unlocks = S.getUnlocks();
+    return unlocks.has(perkId) || unlocks.has(item.slug);
+  },
+
+  unlock(perkId) {
+    const set = S.getUnlocks();
+    set.add(perkId);
+    if (ITEMS[perkId]) set.add(ITEMS[perkId].slug);
+    S.saveUnlocks(set);
+    MR.events.emit('shop:unlock', { perkId });
+  },
+
+  async purchase(perkId) {
+    const item = ITEMS[perkId];
+    if (!item) return { success: false, error: 'unknown_item' };
+
+    const sdk = window.RemixSDK;
+    // 1. If running under Remix SDK with native purchase support
+    if (typeof sdk?.purchase === 'function') {
+      try {
+        const res = await sdk.purchase(item.slug);
+        if (res?.success !== false) {
+          S.unlock(perkId);
+          return { success: true };
+        }
+      } catch (err) {
+        console.warn('Remix purchase error:', err);
+      }
+    }
+
+    // 2. Local Bits transaction (standalone / mobile browser)
+    const balance = S.getBits();
+    if (balance >= item.bitsCost) {
+      S.setBits(balance - item.bitsCost);
+      S.unlock(perkId);
+      return { success: true };
+    }
+    return { success: false, error: 'insufficient_bits', needed: item.bitsCost, balance };
+  },
+
+  openBuyModal(perkId, onComplete) {
+    const item = ITEMS[perkId];
+    if (!item) return;
+    const modal = document.getElementById('bits-modal');
+    if (!modal) return;
+
+    const nameEl = document.getElementById('bits-item-name');
+    const descEl = document.getElementById('bits-item-desc');
+    const priceEl = document.getElementById('bits-item-price');
+    const balanceEl = document.getElementById('bits-balance');
+    const buyBtn = document.getElementById('bits-buy-btn');
+    const addBitsBtn = document.getElementById('bits-add-btn');
+
+    if (nameEl) nameEl.textContent = MR.t(item.nameKey);
+    if (descEl) descEl.textContent = MR.t(item.descKey);
+    if (priceEl) priceEl.textContent = `💎 ${item.bitsCost} BITS`;
+
+    const refresh = () => {
+      const b = S.getBits();
+      if (balanceEl) balanceEl.textContent = `💎 ${b} BITS`;
+      if (buyBtn) {
+        if (b >= item.bitsCost) {
+          buyBtn.textContent = `ОПЛАТИТЬ ${item.bitsCost} BITS`;
+          buyBtn.classList.remove('dim');
+        } else {
+          buyBtn.textContent = `НЕ ХВАТАЕТ BITS (${b}/${item.bitsCost})`;
+          buyBtn.classList.add('dim');
+        }
+      }
+    };
+    refresh();
+
+    const cleanup = () => {
+      modal.close();
+      document.body.classList.remove('modal-open');
+    };
+
+    buyBtn.onclick = async () => {
+      const res = await S.purchase(perkId);
+      if (res.success) {
+        cleanup();
+        if (onComplete) onComplete(true);
+      } else {
+        refresh();
+      }
+    };
+
+    if (addBitsBtn) {
+      addBitsBtn.onclick = () => {
+        S.addBits(50);
+        refresh();
+      };
+    }
+
+    const cancelBtn = document.getElementById('bits-cancel-btn');
+    if (cancelBtn) cancelBtn.onclick = cleanup;
+
+    document.body.classList.add('modal-open');
+    modal.showModal();
+  }
+};
+
+})();
+</script>
+<script>
+/*
  * Campaign flow (architecture §6):
  *   Menu → FloorIntro (DialogueUI, clock paused) → Play ⇄ Dead (instant restart) → FloorClear → next FloorIntro … → Victory
  * Every (re)start rebuilds the floor from FloorDef + seed, so nothing leaks from the previous floor.
@@ -9295,7 +9683,20 @@ const F = MR.flow = {
     s.innerHTML = html; s.hidden = false;
     for (const b of s.querySelectorAll('[data-go]')) b.addEventListener('click', () => { MR.audio.init(); F.go(b.dataset.go, b.dataset.arg); });
     for (const b of s.querySelectorAll('[data-perk]')) b.addEventListener('click', () => {
-      MR.audio.init(); F.setPerk(b.dataset.perk);
+      MR.audio.init();
+      const perkId = b.dataset.perk;
+      const isUnlocked = b.dataset.unlocked === 'true' || perkId === 'none' || (MR.shop ? MR.shop.isUnlocked(perkId) : true);
+      if (!isUnlocked && MR.shop) {
+        MR.shop.openBuyModal(perkId, success => {
+          if (success) {
+            F.setPerk(perkId);
+            if (F.state === 'menu') F.toMenu();
+            else if (F.state === 'clear') F.showClear();
+          }
+        });
+        return;
+      }
+      F.setPerk(perkId);
       for (const o of s.querySelectorAll('[data-perk]')) { const on = o === b; o.classList.toggle('on', on); o.setAttribute('aria-checked', String(on)); }
     });
     const p = s.querySelector('[data-primary]') || s.querySelector('button');
@@ -9315,9 +9716,31 @@ const F = MR.flow = {
   setPerk(id) { F.save.perk = validPerk(id); writeSave(F.save); MR.events.emit('flow:perk', { perk: F.save.perk }); },
   perkPicker() {
     const cur = F.save.perk || 'none';
-    const btn = id => `<button class="perk ${id === cur ? 'on' : ''}" role="radio" aria-checked="${id === cur}" data-perk="${id}">
-      <b>${esc(MR.t(`perk.${id}.name`))}</b><span>${esc(MR.t(`perk.${id}.desc`))}</span></button>`;
-    return `<h2>${esc(MR.t('menu.perk'))}</h2><div class="perks" role="radiogroup" aria-label="${esc(MR.t('menu.perk'))}">${['none', ...MR.C.PERK_IDS].map(btn).join('')}</div>`;
+    const balance = MR.shop ? MR.shop.getBits() : 100;
+    const btn = id => {
+      const isFree = id === 'none';
+      const item = MR.shop?.ITEMS[id];
+      const unlocked = isFree || (MR.shop ? MR.shop.isUnlocked(id) : true);
+      const isCurrent = id === cur;
+      const priceBadge = isFree
+        ? `<span class="perk-price free">БЕСПЛАТНО</span>`
+        : unlocked
+          ? `<span class="perk-price owned">✓ ОТКРЫТО</span>`
+          : `<span class="perk-price locked">💎 ${item ? item.bitsCost : 15} BITS</span>`;
+
+      return `<button class="perk ${isCurrent ? 'on' : ''} ${unlocked ? 'unlocked' : 'locked'}" role="radio" aria-checked="${isCurrent}" data-perk="${id}" data-unlocked="${unlocked}">
+        <div class="perk-top">
+          <b>${esc(MR.t(`perk.${id}.name`))}</b>
+          ${priceBadge}
+        </div>
+        <span>${esc(MR.t(`perk.${id}.desc`))}</span>
+      </button>`;
+    };
+    return `<div class="perk-header-row">
+      <h2>${esc(MR.t('menu.perk'))}</h2>
+      <div class="bits-pill" title="Баланс Remix Bits">💎 ${balance} BITS</div>
+    </div>
+    <div class="perks" role="radiogroup" aria-label="${esc(MR.t('menu.perk'))}">${['none', ...MR.C.PERK_IDS].map(btn).join('')}</div>`;
   },
   firstOpenFloor() {
     const defs = MR.floors.list();
@@ -9377,6 +9800,7 @@ const F = MR.flow = {
   restoreCampaign(campaign) {
     if (campaign?.version !== 1 || !campaign.best || typeof campaign.best !== 'object') return;
     F.save.perk = validPerk(campaign.perk);
+    if (campaign.perk && MR.shop) MR.shop.unlock(campaign.perk);
     for (const { id } of MR.floors.list()) {
       const b = campaign.best[id];
       if (!b || !Number.isSafeInteger(b.score) || b.score < 0 || !Number.isSafeInteger(b.kills) || b.kills < 0 ||
