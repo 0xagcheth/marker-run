@@ -1004,6 +1004,8 @@ body.dawn #screen {
 #charm-tray[hidden] { display:none; }
 #charm-tray button { min-width:64px; min-height:44px; padding:4px; background:#080e18e8; color:#fbbf24; border:1px solid #475569; font:10px var(--font); touch-action:manipulation; }
 #charm-tray button[aria-pressed="true"] { border-color:#fbbf24; background:#352a12; }
+
+.run-seed-label {display:block;color:#94a3b8;font:12px var(--font);margin:8px 0;} #run-seed {background:#0b1521;color:#e2e8f0;border:1px solid #475569;min-height:44px;max-width:180px;padding:4px 8px;}
 </style>
 </head>
 <body>
@@ -1957,6 +1959,76 @@ MR.floors = {
   build,
   load(id) { const d = this.get(id); if (!d) throw new Error('unknown floor ' + id); const r = build(d); if (r.errors.length) throw new Error(r.errors.join('\n')); return r.level; },
 };
+})();
+</script>
+<script>
+/* Seeded room graph. Authored floors remain the baseline for old recordings/tools. */
+(function(){
+'use strict';
+const MR=globalThis.MR,T=MR.C.T;
+const W=31,H=25,RW=10,RH=8;
+const adjacent=n=>[[n%3-1,(n/3|0)],[n%3+1,(n/3|0)],[n%3,(n/3|0)-1],[n%3,(n/3|0)+1]].filter(([x,y])=>x>=0&&x<3&&y>=0&&y<3).map(([x,y])=>y*3+x);
+const room=n=>({id:n,x:(n%3)*RW,y:(n/3|0)*RH,cx:(n%3)*RW+5,cy:(n/3|0)*RH+4});
+function validate(level){
+ const errors=[],at=(x,y)=>level.grid[y]?.[x]??'#';
+ const walk=(x,y,secret)=>at(x,y)==='D'||(secret&&at(x,y)==='H')||!MR.C.SOLID_TILES.includes(at(x,y));
+ const flood=secret=>{const seen=new Set(),q=[[level.player.tx,level.player.ty]];seen.add(q[0].join(','));for(let i=0;i<q.length;i++){const[x,y]=q[i];for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,k=nx+','+ny;if(nx<0||ny<0||nx>=level.W||ny>=level.H||seen.has(k)||!walk(nx,ny,secret))continue;seen.add(k);q.push([nx,ny]);}}return seen;};
+ const seen=flood(false),opened=flood(true),has=(p,set=seen)=>set.has((Number.isFinite(p.x)?Math.floor(p.x/T):p.tx)+','+(Number.isFinite(p.y)?Math.floor(p.y/T):p.ty));
+ for(const g of [...level.guards,...level.waves.flat()])if(!has(g))errors.push('unreachable guard');
+ for(const p of [...level.racks,...level.breakers,...(level.phone?[level.phone]:[])])if(!has(p))errors.push('unreachable interaction');
+ if(level.exit&&!has(level.exit))errors.push('unreachable exit');
+ if(level.cage&&![[1,0],[-1,0],[0,1],[0,-1]].some(([x,y])=>seen.has((level.cage.tx+x)+','+(level.cage.ty+y))))errors.push('unreachable cage');
+ for(const r of level.rooms.filter(r=>r.role!=='secret'))if(!seen.has(r.cx+','+r.cy)&&!(level.cage?.tx===r.cx&&level.cage?.ty===r.cy))errors.push('unreachable room');
+ for(const d of level.doors)if(!((at(d.tx-1,d.ty)==='#'&&at(d.tx+1,d.ty)==='#')||(at(d.tx,d.ty-1)==='#'&&at(d.tx,d.ty+1)==='#')))errors.push('invalid doorway');
+ for(const s of level.secrets)if(seen.has(s.reward.join(','))||!opened.has(s.reward.join(','))||at(...s.wall)!=='H')errors.push('invalid secret');
+ if(level.rooms.length<7)errors.push('too few rooms');
+ return errors;
+}
+function generate(id,runSeed){
+ if(!Number.isInteger(runSeed)||runSeed<0||runSeed>0xffffffff)throw Error('runSeed must be uint32');
+ const authored=MR.floors.get(id);if(!authored)throw Error('unknown floor '+id);
+ const base=MR.floors.load(id),seed=MR.util.hashStr(runSeed+':'+id),rng=MR.util.mulberry32(seed),pick=a=>a[Math.floor(rng()*a.length)];
+ const start=pick([0,2,6,8]),count=6+Math.floor(rng()*3),nodes=[start],edges=[];
+ while(nodes.length<count){const frontier=nodes.flatMap(a=>adjacent(a).filter(b=>!nodes.includes(b)).map(b=>[a,b]));const edge=pick(frontier);edges.push(edge);nodes.push(edge[1]);}
+ const depth=new Map([[start,0]]);for(const[a,b]of edges)depth.set(b,depth.get(a)+1);
+ const end=nodes.filter(n=>n!==start).sort((a,b)=>depth.get(b)-depth.get(a))[0];
+ const extra=nodes.flatMap(a=>adjacent(a).filter(b=>nodes.includes(b)&&a<b&&!edges.some(([x,y])=>x===a&&y===b||x===b&&y===a)).map(b=>[a,b]));if(extra.length)edges.push(pick(extra));
+ const secretCell=pick(Array.from({length:9},(_,i)=>i).filter(n=>!nodes.includes(n)&&adjacent(n).some(m=>nodes.includes(m)&&m!==start)));
+ const parent=pick(adjacent(secretCell).filter(n=>nodes.includes(n)&&n!==start));
+ const grid=Array.from({length:H},()=>Array(W).fill('#')),rooms=nodes.map(n=>({...room(n),role:n===start?'start':n===end?'exit':'combat'}));rooms.push({...room(secretCell),role:'secret'});
+ for(const r of rooms)for(let y=r.y+1;y<r.y+RH;y++)for(let x=r.x+1;x<r.x+RW;x++)grid[y][x]='.';
+ const gate=(a,b)=>{const A=room(a),B=room(b);return A.x!==B.x?[Math.max(A.x,B.x),A.cy]:[A.cx,Math.max(A.y,B.y)];};
+ for(const[a,b]of edges){const[x,y]=gate(a,b);grid[y][x]='D';}
+ const [hx,hy]=gate(parent,secretCell);grid[hy][hx]='H';
+ const sr=room(start),er=room(end),secret=room(secretCell),combat=rooms.filter(r=>r.role==='combat');
+ grid[sr.cy][sr.cx]='P';grid[er.cy][er.cx]=base.cage?'C':'E';
+ const free=(r,candidates)=>candidates.map(([x,y])=>[r.x+x,r.y+y]).find(([x,y])=>grid[y][x]==='.');
+ const put=(r,ch,candidates)=>{const p=free(r,candidates);if(!p)throw Error('room placement exhausted');grid[p[1]][p[0]]=ch;return p;};
+ // Corners leave a full cross-shaped corridor through every chamber.
+ const corners=[[2,2],[8,2],[2,6],[8,6],[3,2],[7,6],[2,3],[8,5]];
+ for(const r of combat){put(r,'Q',corners);put(r,'F',corners.slice(1));if(rng()>.4)put(r,'X',corners.slice(2));}
+ for(let i=0;i<base.barrels.length;i++)put(combat[i%combat.length],'O',corners.slice().reverse());
+ if(base.glass.length)for(const r of combat)put(r,'V',[[3,6],[7,2],[3,3],[7,5]]);
+ for(const e of base.environment.filter(e=>e.kind==='partition'))put(pick(combat),e.vertical?'|':'-',[[3,3],[7,5],[3,5],[7,3]]);
+ // The secret gate always has a movable extinguisher on its accessible side.
+ const pr=room(parent),dx=Math.sign(pr.cx-hx),dy=Math.sign(pr.cy-hy);grid[hy+dy+(dx?1:0)][hx+dx+(dy?1:0)]='F';
+ const outerY=sr.y===0?0:sr.y+RH;
+ base.racks.forEach((_,i)=>grid[outerY][sr.x+2+i]='S');
+ base.breakers.forEach((_,i)=>grid[outerY][sr.x+7-i]='B');
+ if(base.phone)put(sr,'T',[[2,2],[8,2]]);
+ for(let i=0;i<Math.max(1,base.throwables.length);i++)put(combat[i%combat.length],'I',[[3,6],[7,2],[3,3],[7,5],[6,2]]);
+ let letter=0;const anchor=(r,candidates)=>{if(letter>=26)throw Error('too many generated anchors');return put(r,String.fromCharCode(97+letter++),candidates);};
+ const anchorName=p=>grid[p[1]][p[0]];
+ const guards=base.guards.map((g,i)=>{const r=MR.C.ARCH[g.type]?.boss?er:combat[i%combat.length],p=anchor(r,[[5,4],[4,4],[6,4],[5,3],[5,5],[4,3],[6,5]]);const patrol=g.patrol?.map((q,j)=>({at:anchorName(anchor(r,[[4,2],[6,6],[4,6],[6,2],[3,4],[7,4]])),wait:q.wait||0}));return{at:anchorName(p),type:g.type,facing:g.facing,drop:!g.noDrop,patrol};});
+ const waves=base.waves.map(w=>w.map((g,i)=>{const r=combat[i%combat.length],p=anchor(r,[[4,5],[6,3],[4,3],[6,5],[3,4],[7,4],[5,2],[5,6]]);return{at:anchorName(p),type:g.type,facing:g.facing,drop:!g.noDrop};}));
+ const searchlights=base.searchlights.map((l,i)=>{const r=combat[i%combat.length],p=anchor(r,[[7,3],[3,5],[6,6]]);return{at:anchorName(p),a0:l.a0*180/Math.PI,a1:l.a1*180/Math.PI,period:l.period,range:l.range,phase:l.phase};});
+ const triggers=(authored.triggers||[]).map((t,i)=>t.on==='zone'?{...t,rect:[combat[i%combat.length].x+1,combat[i%combat.length].y+1,RW-1,RH-1]}:{...t});
+ const def={...authored,map:grid.map(r=>r.join('')),guards,waves,searchlights,triggers,seed,breachRoute:undefined,secrets:[{wall:[hx,hy],reward:[secret.cx,secret.cy]}],emergencyLights:rooms.filter(r=>r.role!=='secret').map(r=>[r.x+1,r.y]),rack:authored.rack};
+ const result=MR.floors.build(def);if(result.errors.length)throw Error(result.errors.join('; '));
+ Object.assign(result.level,{runSeed,rooms,roomEdges:edges});const errors=validate(result.level);if(errors.length)throw Error(id+' seed '+runSeed+': '+errors.join('; '));return result.level;
+}
+MR.floors.generate=generate;MR.floors.validateGenerated=validate;
+MR.floors.forRun=(id,seed)=>seed===undefined||seed===null?MR.floors.load(id):generate(id,seed);
 })();
 </script>
 <script>
@@ -9138,6 +9210,7 @@ MR.hud = {
     if(!tray){tray=document.createElement('div');tray.id='charm-tray';tray.setAttribute('aria-label','Амулеты: выберите слот для замены');for(let i=0;i<3;i++){const button=document.createElement('button');button.type='button';button.addEventListener('pointerdown',e=>e.stopPropagation());button.addEventListener('click',()=>MR.input.edges.add(String(i+1)));tray.append(button);}document.body.append(tray);}
     tray.hidden=MR.flow?.state!=='play'||MR.dialogue.active;
     [...tray.children].forEach((button,i)=>{const id=S.charms[i],def=MR.C.CHARMS[id],label=id?(def?.short||MR.t('perk.'+id+'.hud')):'—';const text=(i+1)+' '+label;if(button.textContent!==text)button.textContent=text;button.title=id?(def?.description||MR.t('perk.'+id+'.name')):'Пустой слот';button.setAttribute('aria-pressed',String(S.charmSlot===i));});
+    if(S.level.runSeed!==undefined){ctx.font='10px '+F;ctx.fillStyle='#94A3B8';ctx.fillText('СИД '+S.level.runSeed,L,Tp+166);}
     // right: guards, timer, floor
     const alive = S.guards.filter(g => g.state !== 'dead').length;
     // narrow screens (phone portrait): stack the status block under the weapon panel instead of the right edge
@@ -9692,8 +9765,8 @@ const F = MR.flow = {
     F.toMenu();
   },
 
-  loadFloor(id, perk = F.save.perk, charms) {
-    const level = MR.floors.load(id);
+  loadFloor(id, perk = F.save.perk, charms, runSeed = null) {
+    const level = MR.floors.forRun(id,runSeed);
     // An explicit Favor choice still applies on next/retry; ordinary carry never re-adds a replaced Favor.
     if (charms !== undefined && F.perkChanged) {
       const inventory=MR.kernel.normalizeCharms(charms),old=inventory.findIndex(id=>Object.hasOwn(MR.C.PERKS,id));
@@ -9714,8 +9787,10 @@ const F = MR.flow = {
     return level;
   },
 
-  start(id, { intro = true, perk, charms } = {}) {
-    const level = F.loadFloor(id, perk === undefined ? F.save.perk : perk, charms);
+  start(id, { intro = true, perk, charms, runSeed = null } = {}) {
+    const level = F.loadFloor(id, perk === undefined ? F.save.perk : perk, charms, runSeed);
+    F.runSeed=runSeed;
+    if(runSeed!==null){F.lastRunSeed=runSeed;F.runStartFloor=F.runStartFloor||id;}
     F.state = 'play'; F.clearTimer = 0; F.hideScreen();
     MR.audio.setTier(level.tier);
     MR.sim.say(level.loadout.weapon ? 'hint.floorStart' : 'hint.floorStart.unarmed', 3, { title: MR.t(level.title), ammo: level.loadout.ammo });
@@ -9731,7 +9806,7 @@ const F = MR.flow = {
     if (level.index === 1 && MR.touch.guideAtStart()) MR.touch.openGuide(run);
     else run();
   },
-  restartFloor() { if (F.floorId && (F.state === 'play' || F.state === 'clear')) F.start(F.floorId, { intro: false, charms:F.entryCharms }); },
+  restartFloor() { if (F.floorId && (F.state === 'play' || F.state === 'clear')) F.start(F.floorId, { intro: false, charms:F.entryCharms,runSeed:F.runSeed }); },
 
   update(realDt) {
     if (F.dawn > 0 && F.dawn < 1) F.dawn = Math.min(1, F.dawn + realDt / 4); // epilogue sunrise, 4 s
@@ -9767,10 +9842,19 @@ const F = MR.flow = {
   },
   hideScreen() { const s = document.getElementById('screen'); s.hidden = true; s.innerHTML = ''; document.body.classList.remove('screen-open', 'dawn'); },
   go(action, arg) {
-    if (action === 'play') F.start(arg || F.firstOpenFloor());
+    if (action === 'play' || action === 'new') {
+      const words=new Uint32Array(1);if(globalThis.crypto?.getRandomValues)crypto.getRandomValues(words);else words[0]=Date.now()>>>0;
+      const seed=words[0]===F.lastRunSeed?(words[0]+1)>>>0:words[0];
+      F.runStartFloor=action==='new'?MR.floors.list()[0].id:(arg||F.firstOpenFloor());F.start(F.runStartFloor,{runSeed:seed});
+    }
+    else if(action==='repeat'){
+      const input=document.getElementById('run-seed'),seed=Number(input?.value??F.lastRunSeed??0);
+      if(!Number.isInteger(seed)||seed<0||seed>0xffffffff){input?.reportValidity();return;}
+      F.runStartFloor=F.runStartFloor||MR.floors.list()[0].id;F.start(F.runStartFloor,{runSeed:seed});
+    }
     else if (action === 'guide') MR.touch.openGuide();
-    else if (action === 'retry') F.start(F.floorId, { intro: false, charms:F.entryCharms });
-    else if (action === 'next') { const n = MR.floors.next(F.floorId); if (n) F.start(n.id,{charms:MR.sim.state.charms.slice()}); else F.showVictory(); }
+    else if (action === 'retry') F.start(F.floorId, { intro: false, charms:F.entryCharms,runSeed:F.runSeed });
+    else if (action === 'next') { const n = MR.floors.next(F.floorId); if (n) F.start(n.id,{charms:MR.sim.state.charms.slice(),runSeed:F.runSeed}); else F.showVictory(); }
     else if (action === 'menu') F.toMenu();
     else if (action === 'reset') { F.save = { unlocked: allFloors(), perk: F.save.perk, best: {} }; writeSave(F.save); F.toMenu(); }
   },
@@ -9826,6 +9910,9 @@ const F = MR.flow = {
     F.showScreen(`<div class="panel menu">
       <h1>${esc(MR.t('menu.title'))}</h1><p class="sub">${esc(MR.t('menu.subtitle'))}</p>
       <button class="primary" data-primary data-go="play" data-arg="${resumeId}">${esc(Object.keys(F.save.best).length ? MR.t('menu.continue', { n: resume.index }) : MR.t('menu.play'))}</button>
+      <button class="primary" data-go="new">НОВЫЙ ЗАБЕГ · СЛУЧАЙНЫЕ КОМНАТЫ</button>
+      <label class="run-seed-label">СИД ЗАБЕГА <input id="run-seed" type="number" min="0" max="4294967295" step="1" value="${F.lastRunSeed??0}" aria-label="Сид для повтора забега"></label>
+      <button class="ghost" data-go="repeat">ПОВТОРИТЬ СИД</button>
       <button class="ghost" data-go="guide">${esc(MR.t('guide.menu'))}</button>
       ${F.perkPicker()}
       <h2>${esc(MR.t('menu.floors'))}</h2><div class="floors">${floors}</div>
@@ -10125,19 +10212,19 @@ MR.debug = {
   floors: () => MR.floors.list().map(d => d.id),
   start: (id, opts) => MR.flow.start(id, opts),
   // perk: the Continental Favor the run was played with (null = reference rules); replays re-apply it
-  recording: () => ({ format: 'mr.replay.v1', floorId: MR.flow.floorId, seed: MR.sim.state.seed, perk: (MR.flow.entryCharms||[]).find(id=>Object.hasOwn(MR.C.PERKS,id))||null, charms:(MR.flow.entryCharms||[]).slice(), frames: I.rec.slice() }),
+  recording: () => ({ format: 'mr.replay.v1', floorId: MR.flow.floorId, seed: MR.sim.state.seed, runSeed:MR.flow.runSeed, perk: (MR.flow.entryCharms||[]).find(id=>Object.hasOwn(MR.C.PERKS,id))||null, charms:(MR.flow.entryCharms||[]).slice(), frames: I.rec.slice() }),
   setPerk: id => MR.flow.setPerk(id),
   rank: stats => MR.flow.rankOf(stats || MR.sim.summary()),
   // visual replay in the live loop
-  replay(rep, { mute = true } = {}) { MR.flow.start(rep.floorId, { intro: false, perk: rep.perk || null, charms:rep.charms }); I.replay = rep.frames.slice(); I.ri = 0; V.replaying = true; MR.audio.muted = mute; },
+  replay(rep, { mute = true } = {}) { MR.flow.start(rep.floorId, { intro: false, perk: rep.perk || null, charms:rep.charms,runSeed:rep.runSeed??null }); I.replay = rep.frames.slice(); I.ri = 0; V.replaying = true; MR.audio.muted = mute; },
   // synchronous headless replay with the same core, then reload the current floor
   runReplay(rep) {
-    const cur = MR.flow.floorId, st = MR.flow.state, entry=(MR.flow.entryCharms||[]).slice();
+    const cur = MR.flow.floorId, st = MR.flow.state, entry=(MR.flow.entryCharms||[]).slice(), runSeed=MR.flow.runSeed;
     MR.flow.suspended = true; MR.audio.muted = true;
     let res;
-    try { res = MR.sim.runFrames(MR.floors.load(rep.floorId), rep.frames, { seed: rep.seed, perk: rep.perk || null, charms:rep.charms }); }
+    try { res = MR.sim.runFrames(MR.floors.forRun(rep.floorId,rep.runSeed), rep.frames, { seed: rep.seed, perk: rep.perk || null, charms:rep.charms }); }
     finally { MR.flow.suspended = false; MR.audio.muted = false; MR.dialogue.cancel(); MR.clock.reset(); }
-    if (cur) { MR.flow.loadFloor(cur,MR.flow.save.perk,entry); MR.flow.state = st; }
+    if (cur) { MR.flow.loadFloor(cur,MR.flow.save.perk,entry,runSeed); MR.flow.state = st; }
     return res;
   },
   tick(f = {}) { const S = MR.sim.state; return MR.sim.step(() => ({ k: f.k || 0, ax: f.ax ?? S.player.x + 100, ay: f.ay ?? S.player.y, e: f.e || '' })); },
