@@ -3629,16 +3629,31 @@ const { T, DT, DARK_VISION, PATROL_SPEED, ARCH, FOCUS_SLOTS, STREAK_TICKS, KATAN
 const { clamp, angDiff } = MR.util;
 
 // ---------------------------------------------------------------- shared events
+// A free disc of radius r at (x, y): centre and four rim points clear.
+function clearPx(x, y, r) {
+  return !K.solidPx(x, y) && !K.solidPx(x + r, y) && !K.solidPx(x - r, y) && !K.solidPx(x, y + r) && !K.solidPx(x, y - r);
+}
+// Clear straight walk from (ax, ay) to (bx, by) for a body of radius r (samples every 8 px).
+function walkable(ax, ay, bx, by, r) {
+  const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 8));
+  for (let i = 1; i <= n; i++) if (!clearPx(ax + (bx - ax) * i / n, ay + (by - ay) * i / n, r)) return false;
+  return true;
+}
+// Spread investigators around the noise, but only to a spot in the same open space (never behind a wall).
 function investigationTarget(g,x,y) {
   const angle=(g.id%8)*Math.PI/4, distance=g.id%3===0?0:32;
   const tx=x+Math.cos(angle)*distance,ty=y+Math.sin(angle)*distance;
-  return !K.solidPx(tx,ty) ? {x:tx,y:ty} : {x,y};
+  return distance && walkable(x, y, tx, ty, g.r || 10) ? {x:tx,y:ty} : {x,y};
 }
 function noise(x, y, radius, by) {
   for (const g of K.S.guards) {
     if (g === by || g.state === 'dead' || g.state === 'down' || g.state === 'combat') continue;
     if (Math.hypot(g.x - x, g.y - y) > radius) continue;
-    g.state = 'alert'; g.inv = investigationTarget(g,x,y); g.scannedDoor=-1; g.alertT = 7; g.path = null; g.react = Math.max(g.react, 0.3); g.waitT = 0;
+    // Already hunting near this spot (e.g. a squadmate keeps firing): just stay alert, keep the route.
+    // Re-targeting on every shot made investigators turn back and forth mid-corridor.
+    if (g.state === 'alert' && g.inv && Math.hypot(g.inv.x - x, g.inv.y - y) < 120) { g.alertT = Math.max(g.alertT, 7); continue; }
+    if (g.state !== 'alert') { g.scannedDoor = -1; g.flankDoor = undefined; }
+    g.state = 'alert'; g.inv = investigationTarget(g,x,y); g.alertT = 7; g.path = null; g.react = Math.max(g.react, 0.3); g.waitT = 0;
   }
 }
 // style (rank variety): how the kill was made, not which FX it uses — an execution counts as the door/throw that floored him
@@ -3898,11 +3913,20 @@ function followPath(g, target, speed) {
   const S = K.S;
   g.pathT -= DT;
   if (!g.path || g.pathT <= 0) {
-    const a=K.tileOf(g),b=K.tileOf(target);g.path=K.bfs(a.tx,a.ty,b.tx,b.ty);
+    const a=K.tileOf(g);let b=K.tileOf(target);g.path=K.bfs(a.tx,a.ty,b.tx,b.ty);
+    // Target inside a prop/wall tile (e.g. the player stood beside a desk): head for the nearest open neighbour.
+    if(!g.path)for(const[ox,oy]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){
+      const path=K.bfs(a.tx,a.ty,b.tx+ox,b.ty+oy);if(path){g.path=path;b={tx:b.tx+ox,ty:b.ty+oy};break;}}
+    // Flankers (odd ids) pick ONE door to avoid per alert and keep it; re-choosing every replan made
+    // them shuttle between two doors as the shortest route flipped.
     if(g.state==='alert'&&g.id%2&&g.path){
-      const door=g.path.find(n=>S.grid[n.ty][n.tx]==='D');
-      if(door){const alternate=K.bfs(a.tx,a.ty,b.tx,b.ty,door.ty*S.W+door.tx);
-        if(alternate&&alternate.length<g.path.length*2.5+4)g.path=alternate;}
+      if(g.flankDoor===undefined){
+        g.flankDoor=-1;
+        const door=g.path.find(n=>S.grid[n.ty][n.tx]==='D');
+        if(door){const alternate=K.bfs(a.tx,a.ty,b.tx,b.ty,door.ty*S.W+door.tx);
+          if(alternate&&alternate.length<g.path.length*2.5+4)g.flankDoor=door.ty*S.W+door.tx;}
+      }
+      if(g.flankDoor>=0){const alternate=K.bfs(a.tx,a.ty,b.tx,b.ty,g.flankDoor);if(alternate)g.path=alternate;}
     }
     g.pathT=0.5;
   }
@@ -3911,10 +3935,13 @@ function followPath(g, target, speed) {
   const n = g.path[0], nx = n.tx * T + T / 2, ny = n.ty * T + T / 2;
   if (S.grid[n.ty][n.tx] === 'D') {
     const id=n.ty*S.W+n.tx;
-    if(g.state==='alert'&&g.scannedDoor!==id&&Math.hypot(nx-g.x,ny-g.y)<58){
+    // Doorway check: a short look left/right while easing up to a CLOSED door, never a dead stop.
+    if(g.state==='alert'&&g.scannedDoor!==id&&!S.doorAt.get(id).open&&Math.hypot(nx-g.x,ny-g.y)<58){
       if(g.scanDoor!==id){g.scanDoor=id;g.scanT=0.24+(g.id%3)*0.08;}
-      g.scanT-=DT;g.vx*=0.6;g.vy*=0.6;
-      turnTo(g,Math.atan2(ny-g.y,nx-g.x)+(g.scanT>0.12?1:-1)*Math.PI/2,10);
+      g.scanT-=DT;
+      const dx=nx-g.x,dy=ny-g.y,dl=Math.hypot(dx,dy)||1,k=1-Math.exp(-10*DT);
+      g.vx+=(dx/dl*speed*0.35-g.vx)*k;g.vy+=(dy/dl*speed*0.35-g.vy)*k;
+      turnTo(g,Math.atan2(dy,dx)+(g.scanT>0.12?1:-1)*Math.PI/2,10);
       if(g.scanT<=0)g.scannedDoor=id;
       return false;
     }
@@ -3985,7 +4012,7 @@ function updateGuard(g) {
     g.vx *= 0.86; g.vy *= 0.86; g.x += g.vx * DT; g.y += g.vy * DT; K.resolveCircle(g);
     if (g.state === 'down') {
       g.downT -= DT;
-      if (g.downT <= 0) { g.state = 'alert'; g.alertT = 7; g.inv = { x: S.player.x, y: S.player.y }; g.path = null; g.react = 0.3; }
+      if (g.downT <= 0) { g.state = 'alert'; g.alertT = 7; g.inv = { x: S.player.x, y: S.player.y }; g.path = null; g.react = 0.3; g.flankDoor = undefined; }
     }
     return;
   }
@@ -3998,14 +4025,24 @@ function updateGuard(g) {
     const d = Math.hypot(p.x - g.x, p.y - g.y);
     if (d > 260) steer(g, p.x, p.y, 90);
     else if(d>80){
-      const side=((Math.floor(S.tick/90)+g.id)%2?1:-1),a=Math.atan2(p.y-g.y,p.x-g.x)+side*Math.PI/2;
-      const x=g.x+Math.cos(a)*42,y=g.y+Math.sin(a)*42, facing=g.a;
-      if(!K.solidPx(x,y))steer(g,x,y,55);else {g.vx*=0.8;g.vy*=0.8;}g.a=facing;
+      // Strafe sideways (side alternates every 1.5 s); the whole sidestep must be clear of walls, props and
+      // other guards. No room on this side: press in along the path instead of grinding into the wall.
+      if(g.strafeSide===undefined)g.strafeSide=g.id%2?1:-1;
+      if(S.tick%90===g.id%90)g.strafeSide=-g.strafeSide;
+      const toP=Math.atan2(p.y-g.y,p.x-g.x),facing=g.a,r=g.r||10;
+      const spot=(side,len=42)=>{const a=toP+side*Math.PI/2,x=g.x+Math.cos(a)*len,y=g.y+Math.sin(a)*len;
+        if(!walkable(g.x,g.y,x,y,r))return null;
+        for(const o of S.guards)if(o!==g&&o.state!=='dead'&&Math.hypot(o.x-x,o.y-y)<r*2.5)return null;
+        return {x,y};};
+      const target=spot(g.strafeSide)||spot(g.strafeSide,22);
+      // No room to sidestep (doorway, corridor): press in instead of parking in the frame.
+      if(target)steer(g,target.x,target.y,55);else followPath(g,p,55);
+      g.a=facing;
     } else { g.vx *= 0.8; g.vy *= 0.8; }
     if (g.react > 0) g.react -= DT;
     else if (g.cool <= 0 && Math.abs(angDiff(g.a, Math.atan2(p.y - g.y, p.x - g.x))) < 0.2) { guardFire(g); g.cool = 0.8; }
   } else {
-    if (g.state === 'combat') { g.state = 'alert'; g.inv = g.last; g.alertT = 6; g.path = null; }
+    if (g.state === 'combat') { g.state = 'alert'; g.inv = g.last; g.alertT = 6; g.path = null; g.flankDoor = undefined; }
     if (g.state === 'alert') {
       g.alertT -= DT;
       const arrived = followPath(g, g.inv, 150);
