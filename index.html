@@ -9697,7 +9697,7 @@ const S = MR.shop = {
 <script>
 /*
  * Campaign flow (architecture §6):
- *   Menu → FloorIntro (DialogueUI, clock paused) → Play ⇄ Dead (instant restart) → FloorClear → next FloorIntro … → Victory
+ *   Menu → FloorIntro (DialogueUI, clock paused; first and last floor only) → Play ⇄ Dead (instant restart) → FloorClear → next FloorIntro … → Victory
  * Every (re)start rebuilds the floor from FloorDef + seed, so nothing leaks from the previous floor.
  * Save: localStorage['mr.realtime.v1'] = { unlocked, perk, best: { floorId: { time, kills, score, rank, bestRank } } }
  *   perk: active Continental Favor id (MR.C.PERK_IDS) or null; read by MR.sim.load on every (re)start.
@@ -9742,6 +9742,9 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const F = MR.flow = {
   state: 'boot', floorId: null, suspended: false, save: loadSave(), clearTimer: 0, lastStats: null, dawn: 0,
   rankOf,
+  // Stage 4 (Nat): full dialogue scenes only on the first floor (intro) and the last (finale).
+  // Intermediate floors start straight into play; their toasts/HUD hints and optional payphone scenes stay.
+  storyFloor(id) { const L = MR.floors.list(); return !!L.length && (id === L[0].id || id === L[L.length - 1].id); },
 
   init() {
     // F.suspended: a headless replay (MR.debug.runReplay) is running — its events must not drive the UI
@@ -9750,7 +9753,8 @@ const F = MR.flow = {
       F.lastStats = e.stats;
       // outro scenes play over the cleared floor, then the clear screen. Boss floors: dlg.<id>.outro.
       // F28: the rescue, then Winston's epilogue from the helicopter as dawn breaks.
-      const queue = (e.rescued ? ['dlg.t4_28.rescue', 'dlg.t4_28.epilogue'] : [`dlg.${e.floorId}.outro`]).filter(k => MR.content.dialogues[k]);
+      // Stage 4: intermediate floors clear straight to the clear screen, no outro scene.
+      const queue = (e.rescued ? ['dlg.t4_28.rescue', 'dlg.t4_28.epilogue'] : F.storyFloor(e.floorId) ? [`dlg.${e.floorId}.outro`] : []).filter(k => MR.content.dialogues[k]);
       if (!queue.length) { F.clearTimer = 1.1; return; }
       const run = () => {
         const k = queue.shift();
@@ -9761,7 +9765,7 @@ const F = MR.flow = {
       run();
     });
     MR.events.on('phone:use', e => { if (!F.suspended && e.scene) MR.dialogue.start(e.scene); });
-    MR.events.on('zone:enter', e => { if (!F.suspended && e.say) MR.dialogue.start(e.say); });
+    MR.events.on('zone:enter', e => { if (!F.suspended && e.say && F.storyFloor(e.floorId)) MR.dialogue.start(e.say); });
     F.toMenu();
   },
 
@@ -9800,7 +9804,7 @@ const F = MR.flow = {
     const run = () => {
       const t = queue.shift(); if (!t) return;
       if (t.toast) MR.sim.say(t.toast, t.sec || 2.4);
-      if (t.say && MR.dialogue.start(t.say, run)) return;
+      if (t.say && F.storyFloor(id) && MR.dialogue.start(t.say, run)) return;
       run();
     };
     if (level.index === 1 && MR.touch.guideAtStart()) MR.touch.openGuide(run);
