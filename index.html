@@ -10070,7 +10070,7 @@ const F = MR.flow = {
   },
   hideScreen() { const s = document.getElementById('screen'); s.hidden = true; s.innerHTML = ''; document.body.classList.remove('screen-open', 'dawn'); },
   go(action, arg) {
-    if (action === 'play') F.start(arg || F.firstOpenFloor());
+    if (action === 'play') F.start(arg || MR.floors.list()[0].id);
     else if (action === 'guide') MR.touch.openGuide();
     else if (action === 'retry') F.start(F.floorId, { intro: false, charms:F.entryCharms });
     else if (action === 'next') { const n = MR.floors.next(F.floorId); if (n) F.start(n.id,{charms:MR.sim.state.charms.slice()}); else F.showVictory(); }
@@ -10119,7 +10119,7 @@ const F = MR.flow = {
     if (!MR.sim.state || F.state === 'boot') F.loadFloor(defs[0].id); // backdrop
     F.state = 'menu';
     MR.audio.setTier(0);
-    const resumeId = F.firstOpenFloor(), resume = MR.floors.get(resumeId);
+    const firstId = defs[0].id;
     const floors = defs.map((d, i) => {
       const head = (i === 0 || defs[i - 1].tier !== d.tier) ? `<h3 class="tier-head">${esc(MR.t('menu.tier', { n: d.tier }))}</h3>` : '';
       const open = d.index <= F.save.unlocked, b = F.save.best[d.id];
@@ -10128,7 +10128,7 @@ const F = MR.flow = {
     }).join('');
     F.showScreen(`<div class="panel menu">
       <h1>${esc(MR.t('menu.title'))}</h1><p class="sub">${esc(MR.t('menu.subtitle'))}</p>
-      <button class="primary" data-primary data-go="play" data-arg="${resumeId}">${esc(Object.keys(F.save.best).length ? MR.t('menu.continue', { n: resume.index }) : MR.t('menu.play'))}</button>
+      <button class="primary" data-primary data-go="play" data-arg="${firstId}">${esc(MR.t('menu.play'))}</button>
       <button class="ghost" data-go="guide">${esc(MR.t('guide.menu'))}</button>
       ${F.perkPicker()}
       <h2>${esc(MR.t('menu.floors'))}</h2><div class="floors">${floors}</div>
