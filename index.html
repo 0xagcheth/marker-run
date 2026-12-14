@@ -182,7 +182,7 @@ body.touch canvas#c, body.screen-open canvas#c { cursor: default; }
   right: calc(var(--sar) + 10px);
   bottom: calc(var(--sab) + 12px);
   display: grid;
-  grid-template: repeat(2, var(--action-size)) / repeat(3, var(--action-size));
+  grid-template: repeat(2, var(--action-size)) / repeat(2, var(--action-size));
   gap: 8px;
   pointer-events: none;
 }
@@ -229,13 +229,6 @@ body.touch canvas#c, body.screen-open canvas#c { cursor: default; }
 .tbtn.down, .tbtn:active {
   transform: scale(.92);
 }
-#tb-slide {
-  grid-area: 2 / 1;
-  color: #E1DEFF;
-  border-color: #A599FB;
-  background: radial-gradient(circle at 35% 30%, #312A5B, #100E22);
-}
-#tb-slide.down { background: #5242A2; }
 .tbtn.dim {
   opacity: .4;
   filter: grayscale(40%);
@@ -243,7 +236,7 @@ body.touch canvas#c, body.screen-open canvas#c { cursor: default; }
 
 /* Action: Fire (High-Voltage Crimson Neon) */
 .tbtn-fire {
-  grid-area: 2 / 3;
+  grid-area: 2 / 2;
   border-color: rgba(255, 0, 85, 0.95);
   color: #FFF1F2;
   background: radial-gradient(circle at 35% 30%, rgba(72, 8, 28, 0.92), rgba(18, 4, 10, 0.96));
@@ -262,7 +255,7 @@ body.touch canvas#c, body.screen-open canvas#c { cursor: default; }
 
 /* Action: Kick / Door / Finish (Tactical Amber Hazard) */
 #tb-kick {
-  grid-area: 2 / 2;
+  grid-area: 2 / 1;
   border-color: rgba(245, 158, 11, 0.9);
   color: #FEF3C7;
   background: radial-gradient(circle at 35% 30%, rgba(56, 36, 12, 0.92), rgba(16, 10, 4, 0.96));
@@ -276,24 +269,6 @@ body.touch canvas#c, body.screen-open canvas#c { cursor: default; }
   box-shadow:
     0 0 28px rgba(245, 158, 11, 0.75),
     inset 0 0 18px rgba(245, 158, 11, 0.5);
-}
-
-/* Action: Throw (Stealth Edge Cyan) */
-#tb-throw {
-  grid-area: 1 / 3;
-  border-color: rgba(6, 182, 212, 0.88);
-  color: #E0F2FE;
-  background: radial-gradient(circle at 35% 30%, rgba(12, 38, 54, 0.9), rgba(4, 14, 24, 0.96));
-  box-shadow:
-    0 0 16px rgba(6, 182, 212, 0.35),
-    inset 0 0 12px rgba(6, 182, 212, 0.2),
-    0 4px 14px rgba(0, 0, 0, 0.6);
-}
-#tb-throw.down {
-  background: radial-gradient(circle at 35% 30%, rgba(20, 64, 90, 0.95), rgba(6, 24, 38, 0.98));
-  box-shadow:
-    0 0 26px rgba(6, 182, 212, 0.7),
-    inset 0 0 16px rgba(6, 182, 212, 0.45);
 }
 
 /* Contextual Action: Use / Interact / Phone / Breaker (Electric Cyan) */
@@ -1016,8 +991,6 @@ body.dawn #screen {
   <div id="btn-cluster">
     <button class="tbtn" id="tb-use" data-act="E" hidden><span>ДЕЙСТВИЕ</span></button>
     <button class="tbtn" id="tb-kick" data-act="K"><span>ПИНОК</span></button>
-    <button class="tbtn" id="tb-throw" data-act="T"><span>БРОСОК</span></button>
-    <button class="tbtn" id="tb-slide" data-act="D"><span>ПОДКАТ</span></button>
     <button class="tbtn tbtn-fire" id="tb-fire" data-act="F"><span>ОГОНЬ</span></button>
   </div>
   <button class="tbtn tbtn-sys" id="tb-restart" aria-label="Рестарт этажа"><span>⟲</span></button>
@@ -1059,7 +1032,7 @@ body.dawn #screen {
         <div><dt class="guide-touch" data-line="guide.fire.touch"></dt><dt class="guide-keyboard" data-line="guide.fire.keys"></dt><dd data-line="guide.fire"></dd></div>
         <div><dt class="guide-touch" data-line="guide.kick.touch"></dt><dt class="guide-keyboard" data-line="guide.kick.keys"></dt><dd data-line="guide.kick"></dd></div>
         <div><dt class="guide-touch" data-line="guide.throw.touch"></dt><dt class="guide-keyboard" data-line="guide.throw.keys"></dt><dd data-line="guide.throw"></dd></div>
-        <div><dt class="guide-touch" data-line="touch.slide"></dt><dt class="guide-keyboard" data-line="guide.slide.keys"></dt><dd data-line="guide.slide"></dd></div>
+        <div><dt class="guide-touch" data-line="guide.slide.touch"></dt><dt class="guide-keyboard" data-line="guide.slide.keys"></dt><dd data-line="guide.slide"></dd></div>
         <div><dt class="guide-touch" data-line="touch.use"></dt><dt class="guide-keyboard" data-line="guide.use.keys"></dt><dd data-line="guide.use"></dd></div>
       </dl>
     </section>
@@ -1409,9 +1382,10 @@ MR.content.lines = {
   'guide.kick.touch': 'ДВЕРЬ / ДОБИТЬ',
   'guide.kick.keys': 'ПРОБЕЛ',
   'guide.kick': 'Выбей дверь или добей лежащего.',
-  'guide.throw.touch': 'БРОСОК',
+  'guide.throw.touch': 'СВАЙП ОГОНЬ / 2× ПУСТОЙ',
   'guide.throw.keys': 'ПКМ',
   'guide.throw': 'Брось оружие и оглуши противника.',
+  'guide.slide.touch': '2× ПИНОК',
   'guide.slide.keys': 'SHIFT / C',
   'guide.slide': 'Уклонись от пуль и сбей врага.',
   'guide.use.keys': 'E',
@@ -9452,11 +9426,14 @@ MR.hud = {
 (function () {
 'use strict';
 const MR = globalThis.MR;
-const STICK_R = 56, DEAD = 0.28, AIM_RANGE = 520, FIRE_REPEAT = 0.2;
+const STICK_R = 56, DEAD = 0.28, AIM_RANGE = 520, FIRE_REPEAT = 0.2, DOUBLE_TAP_MS = 280, SWIPE_PX = 28;
 
 const GUIDE_KEY = 'mr.realtime.touch-guide.v1';
 const el = id => document.getElementById(id);
 let seenGuide = false, continueAfterGuide = null;
+let lastKickTap = 0, lastFireTap = 0, fireSwipe = null;
+const canThrow = () => { const p = MR.sim.state?.player; return !!(p && (p.weapon || p.prop || p.shield)); };
+const isEmptyOrThrowable = () => { const p = MR.sim.state?.player; return !!(p && ((p.weapon && p.weapon.ammo === 0) || p.prop || p.shield)); };
 try { seenGuide = localStorage.getItem(GUIDE_KEY) === '1'; } catch (_) { /* private browsing */ }
 const T = MR.touch = {
   enabled: false, vx: 0, vy: 0, stickId: null, aimA: 0, target: null, held: new Map(), labels: {},
@@ -9492,6 +9469,7 @@ const T = MR.touch = {
     T.stickId = null;
     T.vx = 0; T.vy = 0;
     T.held.clear();
+    lastKickTap = 0; lastFireTap = 0; fireSwipe = null;
     el('stick-base').classList.remove('on');
     el('stick-knob').style.transform = 'translate(-50%,-50%)';
     for (const button of document.querySelectorAll('#btn-cluster .down')) button.classList.remove('down');
@@ -9543,10 +9521,47 @@ const T = MR.touch = {
       b.addEventListener('pointerdown', e => {
         e.preventDefault(); e.stopPropagation(); MR.audio.init();
         b.setPointerCapture(e.pointerId); b.classList.add('down');
-        MR.input.edges.add(act);
-        T.held.set(act, FIRE_REPEAT * 1.6);
+        if (act === 'K') {
+          const now = performance.now();
+          if (lastKickTap && now - lastKickTap <= DOUBLE_TAP_MS) {
+            lastKickTap = 0;
+            MR.input.edges.add('D');
+          } else {
+            lastKickTap = now;
+            MR.input.edges.add('K');
+          }
+        } else if (act === 'F') {
+          const now = performance.now();
+          fireSwipe = { id: e.pointerId, x: e.clientX, y: e.clientY, swiped: false };
+          if (isEmptyOrThrowable() && lastFireTap && now - lastFireTap <= DOUBLE_TAP_MS) {
+            lastFireTap = 0;
+            fireSwipe.swiped = true;
+            MR.input.edges.add('T');
+          } else {
+            lastFireTap = isEmptyOrThrowable() ? now : 0;
+            MR.input.edges.add('F');
+            T.held.set('F', FIRE_REPEAT * 1.6);
+          }
+        } else {
+          MR.input.edges.add(act);
+        }
       });
-      const up = e => { b.classList.remove('down'); T.held.delete(act); };
+      if (act === 'F') {
+        b.addEventListener('pointermove', e => {
+          if (!fireSwipe || fireSwipe.id !== e.pointerId || fireSwipe.swiped) return;
+          if (Math.hypot(e.clientX - fireSwipe.x, e.clientY - fireSwipe.y) >= SWIPE_PX && canThrow()) {
+            fireSwipe.swiped = true;
+            lastFireTap = 0;
+            T.held.delete('F');
+            MR.input.edges.add('T');
+          }
+        });
+      }
+      const up = e => {
+        b.classList.remove('down');
+        T.held.delete(act);
+        if (act === 'F' && fireSwipe && fireSwipe.id === e.pointerId) fireSwipe = null;
+      };
       b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
     }
     el('tb-restart').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); MR.flow.restartFloor(); });
@@ -9568,13 +9583,11 @@ const T = MR.touch = {
     const S = MR.sim.state; if (!S) return;
     const p = S.player;
     el('tb-guide').hidden = S.level.index !== 1;
-    T.setLabel('tb-slide', 'touch.slide', p.slideCooldown > 0 ? 'dim' : '');
     document.body.classList.toggle('dialogue-open', MR.dialogue.active);
     if (T.guideOpen || MR.dialogue.active) { T.held.clear(); return; }
     T.target = T.findTarget();
     const ik = p.alive ? MR.sim.interactKind() : null;
     T.setLabel('tb-fire', p.weapon ? (p.weapon.kind === 'katana' ? 'touch.slash' : 'touch.fire') : 'touch.punch', p.weapon && p.weapon.ammo === 0 ? 'dim' : '');
-    T.setLabel('tb-throw', p.prop ? 'touch.throwProp' : 'touch.throw', p.weapon || p.prop ? '' : 'dim');
     const kick = MR.sim.touchingDoor() ? 'touch.door' : MR.sim.touchingPartition(T.aimA) ? 'touch.breach' : MR.sim.nearDowned() ? 'touch.finish' : null;
     T.setLabel('tb-kick', kick || 'touch.kick', kick ? 'hot' : '');
     const use = el('tb-use');
