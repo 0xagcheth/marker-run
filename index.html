@@ -1062,6 +1062,7 @@ body.dawn #screen {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 6px;
+  margin-top: 12px;
 }
 #screen .floors .tier-head {
   grid-column: 1 / -1;
@@ -9484,17 +9485,16 @@ MR.hud = {
     const systemSpace = S.level.index === 1 ? 172 : 118;
     const panelWidth = touch && narrow ? Math.min(230, Rr - L - systemSpace) : 230;
     // weapon panel
-    ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(3,5,11,0.78)'; ctx.fillRect(L, Tp, panelWidth, 58);
-    ctx.fillStyle = COL.wallEdge; ctx.fillRect(L, Tp, 3, 58);
-    ctx.font = 'bold 13px ' + F; ctx.fillStyle = '#E2E8F0';
+    ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(3,5,11,0.78)'; ctx.fillRect(L, Tp, panelWidth, 48);
+    ctx.fillStyle = COL.wallEdge; ctx.fillRect(L, Tp, 3, 48);
+    ctx.font = 'bold 12px ' + F; ctx.fillStyle = '#E2E8F0';
     if (p.weapon) {
       const max = AMMO[p.weapon.kind] || 4;
-      ctx.fillText(MR.t('weapon.' + p.weapon.kind + '.hud'), L + 12, Tp + 22);
-      if (p.weapon.kind === 'katana') { ctx.fillStyle = '#E2E8F0'; ctx.fillRect(L + 12, Tp + 38, 120, 4); ctx.fillStyle = '#FBBF24'; ctx.fillRect(L + 12, Tp + 35, 4, 10); ctx.font = '11px ' + F; ctx.fillStyle = '#94A3B8'; ctx.fillText(MR.t('hud.katana'), L + 142, Tp + 44); }
-      else for (let i = 0; i < Math.max(max, p.weapon.ammo); i++) { ctx.fillStyle = i < p.weapon.ammo ? (p.weapon.kind === 'pistol' ? COL.amber2 : '#DC2626') : '#1E293B'; ctx.fillRect(L + 12 + i * 16, Tp + 32, 10, 16); }
+      ctx.fillText(MR.t('weapon.' + p.weapon.kind + '.hud'), L + 10, Tp + 18);
+      if (p.weapon.kind === 'katana') { ctx.fillStyle = '#E2E8F0'; ctx.fillRect(L + 10, Tp + 32, 110, 4); ctx.fillStyle = '#FBBF24'; ctx.fillRect(L + 10, Tp + 29, 4, 10); ctx.font = '10px ' + F; ctx.fillStyle = '#94A3B8'; ctx.fillText(MR.t('hud.katana'), L + 128, Tp + 37); }
+      else for (let i = 0; i < Math.max(max, p.weapon.ammo); i++) { ctx.fillStyle = i < p.weapon.ammo ? (p.weapon.kind === 'pistol' ? COL.amber2 : '#DC2626') : '#1E293B'; ctx.fillRect(L + 10 + i * 15, Tp + 26, 9, 14); }
     } else {
-      ctx.fillText(MR.t('hud.unarmed'), L + 12, Tp + 22);
-      if (!touch) { ctx.font = '11px ' + F; ctx.fillStyle = '#94A3B8'; ctx.fillText(MR.t('hud.unarmed.help'), L + 12, Tp + 44); }
+      ctx.fillText(MR.t('hud.unarmed'), L + 10, Tp + 28);
     }
     // active Continental Favor, right-aligned in the weapon panel next to the ammo pips
     if (S.perk) {
@@ -9512,7 +9512,7 @@ MR.hud = {
     const alive = S.guards.filter(g => g.state !== 'dead').length;
     // narrow screens (phone portrait): stack the status block under the weapon panel instead of the right edge
     const rightX = narrow ? L + 230 : touch ? Rr - systemSpace : Rr; // touch: leave room for the system buttons
-    const sy = narrow ? Tp + 66 : Tp;
+    const sy = narrow ? Tp + 54 : Tp;
     ctx.textAlign = 'right'; ctx.font = 'bold 13px ' + F; ctx.fillStyle = '#E2E8F0';
     if (narrow) { ctx.fillStyle = 'rgba(3,5,11,0.72)'; ctx.fillRect(L, sy + 2, 180, S.lights ? 24 : 40); ctx.fillStyle = '#E2E8F0'; }
     ctx.fillText(MR.t(S.level.waves.length ? 'hud.guards.waves' : 'hud.guards', { alive, total: S.guards.length, time: S.time.toFixed(1), wave: S.wave + 1, waves: S.level.waves.length + 1 }), narrow ? L + 172 : rightX, sy + 18);
@@ -10247,16 +10247,16 @@ const F = MR.flow = {
         <b>${d.index}</b>${b?.bestRank ? `<em class="rk rk-${b.bestRank}">${b.bestRank}</em>` : (open ? '' : '<i>🔒</i>')}</button>`;
     }).join('');
     F.showScreen(`<div class="panel menu">
-      <h1>${esc(MR.t('menu.title'))}</h1><p class="sub">${esc(MR.t('menu.subtitle'))}</p>
+      <h1>${esc(MR.t('menu.title'))}</h1>
       <div class="menu-actions">
         <button class="primary" data-primary data-go="play" data-arg="${firstId}">${esc(MR.t('menu.play'))}</button>
-        <button class="ghost" data-go="guide" aria-label="${esc(MR.t('guide.menu'))}">${esc(MR.t('guide.menu'))}</button>
+        <button class="ghost" data-go="guide" title="${esc(MR.t('guide.menu'))}" aria-label="${esc(MR.t('guide.menu'))}">?</button>
       </div>
       <details class="perk-fold">
         <summary><span>${esc(MR.t('menu.perk'))}: <b>${esc(MR.t(`perk.${F.save.perk || 'none'}.name`))}</b></span><span class="bits-pill">${balance} BITS</span></summary>
         ${F.perkPicker()}
       </details>
-      <h2>${esc(MR.t('menu.floors'))}</h2><div class="floors">${floors}</div>
+      <div class="floors">${floors}</div>
       ${Object.keys(F.save.best).length ? `<button class="ghost reset-btn" data-go="reset">${esc(MR.t('menu.reset'))}</button>` : ''}
     </div>`);
   },
