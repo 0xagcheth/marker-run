@@ -196,124 +196,105 @@ body.touch canvas#c, body.screen-open canvas#c { cursor: default; }
   letter-spacing: 0;
 }
 
-/* Base Tactical Touch Button */
+/* Base N64 Tactical Touch Button */
 .tbtn {
   position: absolute;
   pointer-events: auto;
   touch-action: none;
   min-width: 56px;
   min-height: 56px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, rgba(26, 32, 48, 0.9), rgba(8, 12, 22, 0.96));
-  color: #E2E8F0;
+  border-radius: 0;
+  background: #1b2536;
+  color: #f0e6c7;
   font: 900 11px var(--font);
   letter-spacing: .06em;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 0;
-  border: 2px solid rgba(100, 116, 139, 0.65);
-  box-shadow:
-    0 0 16px rgba(0, 0, 0, 0.65),
-    inset 0 0 12px rgba(255, 255, 255, 0.06);
+  border: 3px solid;
+  border-color: #6b7f9e #080c14 #080c14 #6b7f9e;
+  outline: 2px solid #05080f;
+  box-shadow: 3px 3px 0 #05080f;
   -webkit-appearance: none;
   appearance: none;
-  transition: transform .08s ease, box-shadow .12s ease, border-color .12s ease, background .12s ease;
 }
 .tbtn span {
   pointer-events: none;
   text-align: center;
   line-height: 1.1;
-  text-shadow: 0 0 6px currentColor;
+  text-shadow: 2px 2px 0 #05080f;
 }
 .tbtn.down, .tbtn:active {
-  transform: scale(.92);
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 #05080f;
 }
 .tbtn.dim {
-  opacity: .4;
-  filter: grayscale(40%);
+  opacity: .52;
+  filter: grayscale(35%);
 }
 
-/* Action: Fire (High-Voltage Crimson Neon) */
+/* Action: Fire (N64 Crimson) */
 .tbtn-fire {
   grid-area: 2 / 2;
-  border-color: rgba(255, 0, 85, 0.95);
-  color: #FFF1F2;
-  background: radial-gradient(circle at 35% 30%, rgba(72, 8, 28, 0.92), rgba(18, 4, 10, 0.96));
-  box-shadow:
-    0 0 22px rgba(255, 0, 85, 0.5),
-    inset 0 0 16px rgba(255, 0, 85, 0.32),
-    0 6px 18px rgba(0, 0, 0, 0.7);
+  color: #fff2f4;
+  background: #9e1734;
+  border-color: #e86884 #3e0613 #3e0613 #e86884;
 }
 .tbtn-fire.down {
-  background: radial-gradient(circle at 35% 30%, rgba(125, 14, 48, 0.96), rgba(42, 6, 22, 0.98));
-  box-shadow:
-    0 0 34px rgba(255, 0, 85, 0.85),
-    inset 0 0 20px rgba(255, 0, 85, 0.65),
-    0 2px 10px rgba(0, 0, 0, 0.9);
+  background: #7c1028;
+  border-color: #3e0613 #e86884 #e86884 #3e0613;
 }
 
-/* Action: Kick / Door / Finish (Tactical Amber Hazard) */
+/* Action: Kick / Slide (N64 Continental Brass) */
 #tb-kick {
   grid-area: 2 / 1;
-  border-color: rgba(245, 158, 11, 0.9);
-  color: #FEF3C7;
-  background: radial-gradient(circle at 35% 30%, rgba(56, 36, 12, 0.92), rgba(16, 10, 4, 0.96));
-  box-shadow:
-    0 0 18px rgba(245, 158, 11, 0.4),
-    inset 0 0 14px rgba(245, 158, 11, 0.24),
-    0 4px 14px rgba(0, 0, 0, 0.6);
+  color: #fff6dc;
+  background: #b07418;
+  border-color: #f2ce76 #452905 #452905 #f2ce76;
 }
 #tb-kick.down {
-  background: radial-gradient(circle at 35% 30%, rgba(98, 62, 18, 0.95), rgba(32, 18, 6, 0.98));
-  box-shadow:
-    0 0 28px rgba(245, 158, 11, 0.75),
-    inset 0 0 18px rgba(245, 158, 11, 0.5);
+  background: #87570f;
+  border-color: #452905 #f2ce76 #f2ce76 #452905;
 }
 
-/* Contextual Action: Use / Interact / Phone / Breaker (Electric Cyan) */
+/* Contextual Action: Use (N64 Cyan-Teal) */
 #tb-use {
   grid-area: 1 / 2;
-  border-color: rgba(0, 240, 255, 0.95);
-  color: #ECFEFF;
-  background: radial-gradient(circle at 35% 30%, rgba(8, 52, 68, 0.94), rgba(3, 16, 24, 0.96));
-  box-shadow:
-    0 0 22px rgba(0, 240, 255, 0.55),
-    inset 0 0 14px rgba(0, 240, 255, 0.3),
-    0 4px 14px rgba(0, 0, 0, 0.6);
+  color: #e8fcff;
+  background: #146c80;
+  border-color: #64e4f7 #072933 #072933 #64e4f7;
 }
 #tb-use[hidden] { display: none; }
 #tb-use.down {
-  background: radial-gradient(circle at 35% 30%, rgba(14, 88, 114, 0.96), rgba(4, 26, 38, 0.98));
-  box-shadow:
-    0 0 32px rgba(0, 240, 255, 0.85),
-    inset 0 0 20px rgba(0, 240, 255, 0.6);
+  background: #0e4e5d;
+  border-color: #072933 #64e4f7 #64e4f7 #072933;
 }
 
 .tbtn.hot {
-  border-color: var(--amber);
-  color: #FEF3C7;
-  box-shadow: 0 0 20px rgba(245, 158, 11, 0.6), inset 0 0 14px rgba(245, 158, 11, 0.35);
+  background: #c78316;
+  border-color: #ffe394 #543304 #543304 #ffe394;
+  color: #fffbe8;
 }
 
-/* System Buttons: Restart & Menu (Continental Terminal Sleek Glass) */
+/* System Buttons: N64 Beveled Squares */
 .tbtn-sys {
   top: calc(var(--sat) + 10px);
   width: 46px;
   height: 46px;
   min-width: 46px;
   min-height: 46px;
-  border-radius: 12px;
+  border-radius: 0;
   font-size: 20px;
-  border: 1px solid rgba(148, 163, 184, 0.45);
-  background: rgba(10, 16, 28, 0.88);
-  color: var(--ink);
-  box-shadow: 0 0 14px rgba(0, 0, 0, 0.6);
+  border: 3px solid;
+  border-color: #6b7f9e #080c14 #080c14 #6b7f9e;
+  background: #162030;
+  color: #f0e6c7;
+  box-shadow: 3px 3px 0 #05080f;
 }
 .tbtn-sys:hover, .tbtn-sys.down {
-  border-color: var(--cyan);
-  color: #00F0FF;
-  box-shadow: 0 0 18px rgba(0, 240, 255, 0.45), inset 0 0 10px rgba(0, 240, 255, 0.2);
+  border-color: #080c14 #6b7f9e #6b7f9e #080c14;
+  color: #f2ce76;
 }
 #tb-restart { right: calc(var(--sar) + 64px); }
 #tb-menu { right: calc(var(--sar) + 10px); }
@@ -943,70 +924,110 @@ body.dawn #screen {
 @keyframes mr-sunrise { from { transform: translateY(80px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .panel.victory.dawn .sun { animation: none; } }
 
-/* Neon-Noir / Continental Tactical UI polish */
-.panel {
-  background:
-    repeating-linear-gradient(0deg, rgba(0, 240, 255, 0.025) 0 1px, transparent 1px 4px),
-    linear-gradient(160deg, rgba(10, 15, 30, 0.98) 0%, rgba(5, 8, 17, 0.99) 100%);
-  border: 2px solid rgba(245, 158, 11, 0.78);
-  outline: 1px solid rgba(0, 240, 255, 0.22);
-  outline-offset: -7px;
-  box-shadow:
-    0 18px 50px rgba(0, 0, 0, 0.9),
-    0 0 28px rgba(0, 240, 255, 0.12),
-    inset 0 0 28px rgba(0, 0, 0, 0.55);
+/* N64 Cartridge-Era UI matching the in-game N64 3D palette (midnight slate, brass gold, cyan, crimson). */
+#screen {
+  background: rgba(6, 10, 18, 0.78);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
-.panel.menu h1 {
-  letter-spacing: .16em;
-  text-shadow:
-    2px 2px 0 rgba(255, 0, 85, 0.85),
-    0 0 22px rgba(0, 240, 255, 0.5);
+#screen .panel::before, #screen .panel::after, #bits-modal::before, #bits-modal::after { display: none; }
+#screen .panel, #bits-modal, .rotate-card {
+  background: #101824;
+  color: #f0e6c7;
+  border: 4px solid;
+  border-color: #6b7f9e #06090f #06090f #6b7f9e;
+  outline: 2px solid #05080f;
+  outline-offset: 0;
+  border-radius: 0;
+  box-shadow: 6px 6px 0 #05080f;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
-.panel button {
-  background: rgba(11, 17, 34, 0.92);
-  border: 1px solid rgba(71, 85, 105, 0.7);
-  border-radius: 3px;
+#screen .panel h1 {
+  color: #f2ce76;
+  letter-spacing: .12em;
+  text-shadow: 3px 3px 0 #7a1026, 5px 5px 0 #05080f;
 }
-.panel button.primary {
-  background: linear-gradient(180deg, #2BF5FF 0%, #00C4DC 100%);
-  color: #03050B;
-  border: 1px solid #8AF9FF;
+#screen .panel h2, #bits-modal .bits-header h2 {
+  color: #5be0f5;
+  letter-spacing: .14em;
+  text-shadow: 2px 2px 0 #05080f;
+}
+#screen .panel .sub { color: #94a3b8; }
+#screen .panel button, #bits-modal button, .rotate-card button {
+  background: #1c283b;
+  color: #f0e6c7;
+  border: 3px solid;
+  border-color: #6b7f9e #080c14 #080c14 #6b7f9e;
+  border-radius: 0;
+  box-shadow: 3px 3px 0 #05080f;
+  text-shadow: 2px 2px 0 #05080f;
+}
+#screen .panel button:hover, #screen .panel button:focus-visible {
+  background: #24344d;
+  border-color: #f2ce76 #080c14 #080c14 #f2ce76;
+  box-shadow: 3px 3px 0 #05080f;
+}
+#screen .panel button:active, #bits-modal button:active, .rotate-card button:active {
+  border-color: #080c14 #6b7f9e #6b7f9e #080c14;
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 #05080f;
+}
+#screen .panel button.primary {
+  background: #b07418;
+  color: #fff6dc;
+  border: 3px solid;
+  border-color: #f2ce76 #3e2504 #3e2504 #f2ce76;
   font-weight: 900;
   letter-spacing: .14em;
-  box-shadow:
-    0 0 24px rgba(0, 240, 255, 0.42),
-    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  box-shadow: 4px 4px 0 #05080f;
+  text-shadow: 2px 2px 0 #2b1802;
 }
-.panel button.primary:hover, .panel button.primary:focus-visible {
-  background: linear-gradient(180deg, #67FAFF 0%, #00E1FA 100%);
-  box-shadow: 0 0 32px rgba(0, 240, 255, 0.65);
+#screen .panel button.primary:hover, #screen .panel button.primary:focus-visible {
+  background: #c7841c;
+  border-color: #ffe394 #3e2504 #3e2504 #ffe394;
 }
-.panel button.primary:active { transform: translateY(1px); }
-.panel button.ghost {
-  background: rgba(8, 12, 24, 0.65);
-  border-color: rgba(51, 65, 85, 0.75);
-  color: #94A3B8;
+#screen .panel button.ghost {
+  background: #141e2e;
+  color: #b8c4d4;
+  border-color: #4b5c76 #080c14 #080c14 #4b5c76;
 }
-.panel button.ghost:hover { color: var(--ink); border-color: rgba(0, 240, 255, 0.55); }
-.floors .floor {
-  background: rgba(10, 16, 32, 0.88);
-  border-color: rgba(51, 65, 85, 0.75);
+#screen .panel button.perk.on {
+  background: #2a2414;
+  border-color: #f2ce76 #3e2504 #3e2504 #f2ce76;
+  box-shadow: inset 4px 0 0 #f2ce76, 3px 3px 0 #05080f;
 }
-.floors .floor:not(.locked):hover, .floors .floor:not(.locked):focus-visible {
-  background: rgba(14, 24, 46, 0.96);
-  border-color: var(--cyan);
-  box-shadow: inset 3px 0 0 var(--cyan), 0 0 14px rgba(0, 240, 255, 0.22);
+#screen .panel button.perk.on b { color: #f2ce76; }
+#screen .floors .floor {
+  background: #162030;
+  border-color: #4b5c76 #080c14 #080c14 #4b5c76;
 }
-#btn-cluster .tbtn::after {
-  content: '';
-  position: absolute;
-  inset: 4px;
-  border-radius: 50%;
-  border: 1px solid currentColor;
-  opacity: .26;
-  pointer-events: none;
+#screen .floors .floor b { color: #f2ce76; text-shadow: 2px 2px 0 #05080f; }
+#screen .floors .floor:not(.locked):hover {
+  background: #1f2e45;
+  border-color: #5be0f5 #080c14 #080c14 #5be0f5;
 }
-#btn-cluster .tbtn.down::after { opacity: .6; }
+#screen .bits-pill {
+  background: #0c1420;
+  color: #f2ce76;
+  border: 2px solid;
+  border-color: #06090f #6b7f9e #6b7f9e #06090f;
+  border-radius: 0;
+  box-shadow: none;
+  text-shadow: 1px 1px 0 #05080f;
+}
+#bits-modal { padding: 20px; }
+#bits-modal .bits-icon { color: #f2ce76; filter: none; font: bold 28px monospace; text-shadow: 2px 2px 0 #05080f; }
+#bits-modal .bits-item-info { background: #162030; border: 2px solid; border-color: #06090f #4b5c76 #4b5c76 #06090f; border-radius: 0; }
+#bits-modal .bits-price-tag { border-top: 2px solid #2e3d54; color: #f0e6c7; }
+#bits-modal .bits-price-tag b, #bits-modal .bits-balance-row b { color: #f2ce76; font-size: 18px; text-shadow: 2px 2px 0 #05080f; }
+#bits-modal .small-btn { color: #5be0f5 !important; min-height: 44px !important; }
+.rotate-card { grid-template-columns: 34px 1fr; padding: 12px; }
+.rotate-card .rotate-actions { grid-column: 1 / -1; flex-direction: row; justify-content: flex-end; align-items: center; }
+.rotate-card h3, .rotate-card p, .rotate-card .rotate-arrow { color: #f0e6c7; text-shadow: 1px 2px 0 #05080f; }
+.rotate-card .rotate-phone-anim { border-color: #f2ce76; border-radius: 0; animation: none; box-shadow: none; }
+.rotate-card .rotate-arrow { animation: none; }
+.rotate-card .phone-notch { background: #f2ce76; }
 
 #charm-tray { position:fixed; z-index:12; left:calc(14px + var(--sal)); top:calc(124px + var(--sat)); display:flex; gap:4px; }
 #charm-tray[hidden] { display:none; }
