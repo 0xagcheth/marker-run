@@ -1029,6 +1029,70 @@ body.dawn #screen {
 .rotate-card .rotate-arrow { animation: none; }
 .rotate-card .phone-notch { background: #f2ce76; }
 
+/* Compact N64 Menu & Responsive Layout (zero clutter on desktop, portrait & landscape) */
+#screen .panel.menu { width: min(540px, 100%); padding: 18px 20px; }
+#screen .panel.menu h1 { font-size: clamp(22px, 5vw, 30px); margin: 0 0 2px; }
+#screen .panel.menu .sub { margin: 2px 0 0; font-size: 11px; }
+#screen .panel.menu h2 { margin: 14px 0 8px; }
+.menu-actions { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 12px; }
+.menu-actions button.primary { margin: 0; min-height: 48px; font-size: 15px; }
+.menu-actions button.ghost { margin: 0; min-height: 48px; padding: 0 12px; font-size: 12px; }
+.perk-fold { margin-top: 12px; }
+.perk-fold summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 10px;
+  background: #162030;
+  border: 2px solid;
+  border-color: #4b5c76 #080c14 #080c14 #4b5c76;
+  font-size: 11px;
+  letter-spacing: .08em;
+  color: #cbd5e1;
+}
+.perk-fold summary::-webkit-details-marker { display: none; }
+.perk-fold summary b { color: #f2ce76; }
+.perk-fold .perk-header-row { display: none; }
+.perk-fold[open] .perks { margin-top: 8px; }
+#screen .floors {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+#screen .floors .tier-head {
+  grid-column: 1 / -1;
+  margin: 6px 0 0;
+  font-size: 10px;
+  letter-spacing: .16em;
+}
+#screen .floors .tier-head:first-child { margin-top: 0; }
+#screen .floors .floor {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 44px;
+  padding: 3px 2px;
+  text-align: center;
+}
+#screen .floors .floor b { font-size: 14px; line-height: 1; }
+#screen .floors .floor em.rk { font-size: 10px; line-height: 1; }
+#screen .reset-btn { margin-top: 12px; min-height: 40px; font-size: 11px; }
+@media (max-width: 480px) {
+  #screen .panel.menu { padding: 14px; }
+  #screen .floors { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (orientation: landscape) and (max-height: 450px) {
+  #screen .panel.menu { padding: 12px 16px; }
+  #btn-cluster { --action-size: clamp(46px, min(11vw, 15vh), 58px); gap: 6px; }
+  #stick-base { width: 98px; height: 98px; margin: -49px 0 0 -49px; }
+}
+
 #charm-tray { position:fixed; z-index:12; left:calc(14px + var(--sal)); top:calc(124px + var(--sat)); display:flex; gap:4px; }
 #charm-tray[hidden] { display:none; }
 #charm-tray button { min-width:64px; min-height:44px; padding:4px; background:#080e18e8; color:#fbbf24; border:1px solid #475569; font:10px var(--font); touch-action:manipulation; }
@@ -9442,7 +9506,7 @@ MR.hud = {
     }
     let tray=document.getElementById('charm-tray');
     if(!tray){tray=document.createElement('div');tray.id='charm-tray';tray.setAttribute('aria-label','Амулеты: выберите слот для замены');for(let i=0;i<3;i++){const button=document.createElement('button');button.type='button';button.addEventListener('pointerdown',e=>e.stopPropagation());button.addEventListener('click',()=>MR.input.edges.add(String(i+1)));tray.append(button);}document.body.append(tray);}
-    tray.hidden=MR.flow?.state!=='play'||MR.dialogue.active;
+    tray.hidden=MR.flow?.state!=='play'||MR.dialogue.active||(S.charms.length===0&&MR.sim.interactKind()!=='charm');
     [...tray.children].forEach((button,i)=>{const id=S.charms[i],def=MR.C.CHARMS[id],label=id?(def?.short||MR.t('perk.'+id+'.hud')):'—';const text=(i+1)+' '+label;if(button.textContent!==text)button.textContent=text;button.title=id?(def?.description||MR.t('perk.'+id+'.name')):'Пустой слот';button.setAttribute('aria-pressed',String(S.charmSlot===i));});
     // right: guards, timer, floor
     const alive = S.guards.filter(g => g.state !== 'dead').length;
@@ -9450,10 +9514,10 @@ MR.hud = {
     const rightX = narrow ? L + 230 : touch ? Rr - systemSpace : Rr; // touch: leave room for the system buttons
     const sy = narrow ? Tp + 66 : Tp;
     ctx.textAlign = 'right'; ctx.font = 'bold 13px ' + F; ctx.fillStyle = '#E2E8F0';
-    if (narrow) { ctx.fillStyle = 'rgba(3,5,11,0.7)'; ctx.fillRect(L, sy + 4, 230, S.lights ? 38 : 54); ctx.fillStyle = '#E2E8F0'; }
-    ctx.fillText(MR.t(S.level.waves.length ? 'hud.guards.waves' : 'hud.guards', { alive, total: S.guards.length, time: S.time.toFixed(1), wave: S.wave + 1, waves: S.level.waves.length + 1 }), rightX - (narrow ? 8 : 0), sy + 20);
-    ctx.font = '10px ' + F; ctx.fillStyle = '#64748B'; ctx.fillText(MR.t(S.level.title), rightX - (narrow ? 8 : 0), sy + 36, narrow ? 214 : 400);
-    if (!S.lights) { ctx.font = 'bold 11px ' + F; ctx.fillStyle = COL.emergency; ctx.globalAlpha = 0.6 + 0.4 * Math.sin(now * 4); ctx.fillText(MR.t(S.storm ? 'hud.storm' : 'hud.dark'), rightX - (narrow ? 8 : 0), sy + 52); ctx.globalAlpha = 1; }
+    if (narrow) { ctx.fillStyle = 'rgba(3,5,11,0.72)'; ctx.fillRect(L, sy + 2, 180, S.lights ? 24 : 40); ctx.fillStyle = '#E2E8F0'; }
+    ctx.fillText(MR.t(S.level.waves.length ? 'hud.guards.waves' : 'hud.guards', { alive, total: S.guards.length, time: S.time.toFixed(1), wave: S.wave + 1, waves: S.level.waves.length + 1 }), narrow ? L + 172 : rightX, sy + 18);
+    if (!narrow) { ctx.font = '10px ' + F; ctx.fillStyle = '#64748B'; ctx.fillText(MR.t(S.level.title), rightX, sy + 36, 400); }
+    if (!S.lights) { ctx.font = 'bold 11px ' + F; ctx.fillStyle = COL.emergency; ctx.globalAlpha = 0.6 + 0.4 * Math.sin(now * 4); ctx.fillText(MR.t(S.storm ? 'hud.storm' : 'hud.dark'), narrow ? L + 172 : rightX, sy + (narrow ? 34 : 52)); ctx.globalAlpha = 1; }
     if (MR.dialogue.active) return;
     if (S.streak > 1 && p.alive && !S.won) {
       const w = 116, h = 28;
@@ -9476,7 +9540,7 @@ MR.hud = {
       ctx.fillStyle = 'rgba(3,5,11,0.85)'; ctx.fillRect(V.cssW / 2 - w / 2, y, w, 30);
       ctx.fillStyle = !p.alive ? '#FF0055' : S.won ? COL.exit : '#E2E8F0'; ctx.fillText(msg, V.cssW / 2, y + 20, w - 12);
     }
-    if (!touch) { ctx.textAlign = 'left'; ctx.font = '10px ' + F; ctx.fillStyle = '#475569'; ctx.fillText(MR.t('hud.help'), 18 + sf.l, V.cssH - 12 - sf.b); }
+    if (!touch && S.level.index === 1) { ctx.textAlign = 'left'; ctx.font = '10px ' + F; ctx.fillStyle = '#475569'; ctx.fillText(MR.t('hud.help'), 18 + sf.l, V.cssH - 12 - sf.b); }
     if (V.replaying) { ctx.fillStyle = COL.magenta; ctx.textAlign = 'right'; ctx.font = 'bold 12px ' + F; ctx.fillText('● REPLAY', rightX, Tp + 68); }
   },
 };
@@ -10174,19 +10238,26 @@ const F = MR.flow = {
     F.state = 'menu';
     MR.audio.setTier(0);
     const firstId = defs[0].id;
+    const balance = MR.shop ? MR.shop.getBits() : 0;
     const floors = defs.map((d, i) => {
       const head = (i === 0 || defs[i - 1].tier !== d.tier) ? `<h3 class="tier-head">${esc(MR.t('menu.tier', { n: d.tier }))}</h3>` : '';
       const open = d.index <= F.save.unlocked, b = F.save.best[d.id];
-      return head + `<button class="floor ${open ? '' : 'locked'}" ${open ? `data-go="play" data-arg="${d.id}"` : 'disabled'}>
-        <b>${d.index}</b><span>${esc(MR.t(`floor.${d.id}.title`).replace(/^ЭТАЖ \d+ · /, ''))}</span><i>${b ? (b.bestRank ? `<em class="rk rk-${b.bestRank}">${b.bestRank}</em> ` : '') + b.score : open ? '—' : '🔒'}</i></button>`;
+      const title = MR.t(`floor.${d.id}.title`);
+      return head + `<button class="floor ${open ? '' : 'locked'}" title="${esc(title)}" ${open ? `data-go="play" data-arg="${d.id}"` : 'disabled'}>
+        <b>${d.index}</b>${b?.bestRank ? `<em class="rk rk-${b.bestRank}">${b.bestRank}</em>` : (open ? '' : '<i>🔒</i>')}</button>`;
     }).join('');
     F.showScreen(`<div class="panel menu">
       <h1>${esc(MR.t('menu.title'))}</h1><p class="sub">${esc(MR.t('menu.subtitle'))}</p>
-      <button class="primary" data-primary data-go="play" data-arg="${firstId}">${esc(MR.t('menu.play'))}</button>
-      <button class="ghost" data-go="guide">${esc(MR.t('guide.menu'))}</button>
-      ${F.perkPicker()}
+      <div class="menu-actions">
+        <button class="primary" data-primary data-go="play" data-arg="${firstId}">${esc(MR.t('menu.play'))}</button>
+        <button class="ghost" data-go="guide" aria-label="${esc(MR.t('guide.menu'))}">${esc(MR.t('guide.menu'))}</button>
+      </div>
+      <details class="perk-fold">
+        <summary><span>${esc(MR.t('menu.perk'))}: <b>${esc(MR.t(`perk.${F.save.perk || 'none'}.name`))}</b></span><span class="bits-pill">${balance} BITS</span></summary>
+        ${F.perkPicker()}
+      </details>
       <h2>${esc(MR.t('menu.floors'))}</h2><div class="floors">${floors}</div>
-      ${Object.keys(F.save.best).length ? `<button class="ghost" data-go="reset">${esc(MR.t('menu.reset'))}</button>` : ''}
+      ${Object.keys(F.save.best).length ? `<button class="ghost reset-btn" data-go="reset">${esc(MR.t('menu.reset'))}</button>` : ''}
     </div>`);
   },
   showClear() {
